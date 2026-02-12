@@ -1,0 +1,938 @@
+<?php require_once 'config.php'; ?>
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BotBuild - Платформа для обучения робототехнике</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@300;400;500&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+   
+</head>
+<script src="script.js" defer></script>
+<body>
+    <!-- Header -->
+    <header>
+        <div class="container header-container">
+            <a href="#" class="logo" data-page="home">
+                <div class="logo-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="logo-text">Bot<span>Build</span></div>
+            </a>
+            
+            <nav class="desktop-nav">
+                <ul>
+                    <li><a href="#" class="nav-link active" data-page="home">
+                        <i class="fas fa-home"></i> Главная
+                    </a></li>
+                    <li><a href="#" class="nav-link" data-page="schemes">
+                        <i class="fas fa-puzzle-piece"></i> Схемы сборки
+                    </a></li>
+                    <li><a href="#" class="nav-link" data-page="programming">
+                        <i class="fas fa-code"></i> Программирование
+                    </a></li>
+                    <li><a href="#" class="nav-link" data-page="videos">
+                        <i class="fas fa-video"></i> Видео-уроки
+                    </a></li>
+                    <li><a href="#" class="nav-link" data-page="shop">
+                        <i class="fas fa-shopping-cart"></i> Магазин
+                    </a></li>
+                </ul>
+            </nav>
+            
+            <div class="header-actions">
+                <div class="user-menu" id="userMenu">
+                    <div class="user-avatar" id="userAvatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-dropdown" id="userDropdown">
+                        <div class="user-name" id="userNameDisplay">
+                            <i class="fas fa-user-circle"></i>
+                            <span>Гость</span>
+                        </div>
+                        <button onclick="showAuthModal('login')" id="loginBtn">
+                            <i class="fas fa-sign-in-alt"></i> Войти
+                        </button>
+                        <button onclick="showAuthModal('register')" id="registerBtn">
+                            <i class="fas fa-user-plus"></i> Регистрация
+                        </button>
+                        <hr>
+                        <button onclick="logout()" id="logoutBtn" style="display: none;">
+                            <i class="fas fa-sign-out-alt"></i> Выйти
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="cart-icon" id="cartIcon">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="cart-count" id="cartCount">0</span>
+                </div>
+                
+                <button class="mobile-menu-btn" id="mobileMenuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Auth Modals -->
+    <div class="modal" id="authModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAuthModal()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div id="loginForm">
+                <h2 class="modal-title">Вход</h2>
+                <p class="modal-subtitle">Войдите в свой аккаунт</p>
+                <form class="auth-form" onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="loginEmail" placeholder="example@mail.com" required>
+                        <div class="error-message" id="loginEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <input type="password" id="loginPassword" placeholder="••••••••" required>
+                        <div class="error-message" id="loginPasswordError"></div>
+                    </div>
+                    <button type="submit" class="btn btn-block">Войти</button>
+                    <div class="auth-switch">
+                        Нет аккаунта? 
+                        <button type="button" onclick="switchToRegister()">Зарегистрироваться</button>
+                    </div>
+                </form>
+            </div>
+            <div id="registerForm" style="display: none;">
+                <h2 class="modal-title">Регистрация</h2>
+                <p class="modal-subtitle">Создайте новый аккаунт</p>
+                <form class="auth-form" onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label>Имя</label>
+                        <input type="text" id="registerName" placeholder="Иван Петров" required>
+                        <div class="error-message" id="registerNameError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="registerEmail" placeholder="example@mail.com" required>
+                        <div class="error-message" id="registerEmailError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <input type="password" id="registerPassword" placeholder="••••••••" required>
+                        <div class="error-message" id="registerPasswordError"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>Подтвердите пароль</label>
+                        <input type="password" id="registerConfirmPassword" placeholder="••••••••" required>
+                        <div class="error-message" id="registerConfirmError"></div>
+                    </div>
+                    <button type="submit" class="btn btn-block">Зарегистрироваться</button>
+                    <div class="auth-switch">
+                        Уже есть аккаунт? 
+                        <button type="button" onclick="switchToLogin()">Войти</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Modal for Edit/Delete -->
+    <div class="modal" id="adminItemModal">
+        <div class="modal-content">
+            <button class="modal-close" onclick="closeAdminItemModal()">
+                <i class="fas fa-times"></i>
+            </button>
+            <h2 class="modal-title" id="adminModalTitle">Добавить товар</h2>
+            <form class="auth-form" onsubmit="handleSaveItem(event)">
+                <input type="hidden" id="itemId">
+                <div class="form-group">
+                    <label>Название товара</label>
+                    <input type="text" id="itemName" required>
+                </div>
+                <div class="form-group">
+                    <label>Категория</label>
+                    <input type="text" id="itemCategory" required>
+                </div>
+                <div class="form-group">
+                    <label>Цена (руб.)</label>
+                    <input type="number" id="itemPrice" required>
+                </div>
+                <div class="form-group">
+                    <label>Описание</label>
+                    <input type="text" id="itemDescription" required>
+                </div>
+                <div class="form-group">
+                    <label>Иконка</label>
+                    <select id="itemIcon" class="form-control" style="width: 100%; padding: 0.85rem; border: 2px solid var(--gray-200); border-radius: var(--border-radius);">
+                        <option value="fas fa-microchip">Микроконтроллер</option>
+                        <option value="fas fa-cog">Мотор</option>
+                        <option value="fas fa-ruler">Датчик</option>
+                        <option value="fas fa-sync">Сервопривод</option>
+                        <option value="fab fa-raspberry-pi">Raspberry Pi</option>
+                        <option value="fas fa-road">Датчик линии</option>
+                        <option value="fas fa-battery-full">Аккумулятор</option>
+                        <option value="fas fa-robot">Робот</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Бейдж (опционально)</label>
+                    <input type="text" id="itemBadge" placeholder="Хит, Новинка, Акция">
+                </div>
+                <button type="submit" class="btn btn-block">Сохранить</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Overlay for cart/mobile menu -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3>Корзина покупок</h3>
+            <button class="btn btn-outline btn-sm" id="closeCart">Закрыть</button>
+        </div>
+        <div class="cart-body" id="cartBody">
+            <div class="cart-empty" id="emptyCartMessage">
+                <i class="fas fa-shopping-cart"></i>
+                <h4>Ваша корзина пуста</h4>
+                <p>Добавьте товары из магазина</p>
+            </div>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Итого:</span>
+                <span id="cartTotal">0 руб.</span>
+            </div>
+            <button class="btn btn-accent" style="width: 100%;" id="checkoutBtn">Оформить заказ</button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <div class="container">
+            <!-- Admin Panel (only visible to admin) -->
+            <div id="adminPanel" class="page-content hidden">
+                <div class="page-header">
+                    <h2>Панель администратора</h2>
+                    <p>Управление товарами в магазине</p>
+                </div>
+
+                <div class="admin-panel">
+                    <div class="admin-header">
+                        <h2>Управление товарами</h2>
+                        <button class="btn" onclick="openAddItemModal()">
+                            <i class="fas fa-plus"></i> Добавить товар
+                        </button>
+                    </div>
+                    <div class="admin-body">
+                        <div class="admin-tabs">
+                            <button class="admin-tab active" onclick="switchAdminTab('items')">Товары</button>
+                            <button class="admin-tab" onclick="switchAdminTab('users')">Пользователи</button>
+                        </div>
+                        
+                        <div id="adminItemsTab">
+                            <div class="admin-form">
+                                <h3>Быстрое добавление</h3>
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                                    <input type="text" id="quickItemName" placeholder="Название" style="padding: 0.85rem; border: 2px solid var(--gray-200); border-radius: var(--border-radius);">
+                                    <input type="text" id="quickItemCategory" placeholder="Категория" style="padding: 0.85rem; border: 2px solid var(--gray-200); border-radius: var(--border-radius);">
+                                    <input type="number" id="quickItemPrice" placeholder="Цена" style="padding: 0.85rem; border: 2px solid var(--gray-200); border-radius: var(--border-radius);">
+                                    <button class="btn" onclick="quickAddItem()">
+                                        <i class="fas fa-plus"></i> Добавить
+                                    </button>
+                                </div>
+                            </div>
+
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Товар</th>
+                                        <th>Категория</th>
+                                        <th>Цена</th>
+                                        <th>Бейдж</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminItemsList">
+                                    <!-- Will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div id="adminUsersTab" style="display: none;">
+                            <table class="admin-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Имя</th>
+                                        <th>Email</th>
+                                        <th>Роль</th>
+                                        <th>Действия</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminUsersList">
+                                    <!-- Will be populated by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Home Page -->
+            <div id="homePage" class="page-content">
+                <div class="page-header">
+                    <h2>Платформа для обучения робототехнике</h2>
+                    <p>Изучайте робототехнику от основ до продвинутых проектов с помощью интерактивных уроков и инструментов. Начните свой путь в мире робототехники прямо сейчас!</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-blue">
+                                <i class="fas fa-puzzle-piece"></i>
+                            </div>
+                            <div>
+                                <h3>Схемы сборки</h3>
+                                <p>Пошаговые инструкции и визуализатор</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Подробные схемы сборки различных роботов с интерактивным визуализатором. От простых моделей до сложных проектов.</p>
+                            <ul class="card-list">
+                                <li>Визуализатор сборки из JSON</li>
+                                <li>3D-модели деталей</li>
+                                <li>Интерактивные инструкции</li>
+                                <li>Подробные чертежи</li>
+                                <li>Списки необходимых компонентов</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn nav-link" data-page="schemes">Изучить схемы</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-purple">
+                                <i class="fas fa-code"></i>
+                            </div>
+                            <div>
+                                <h3>Программирование</h3>
+                                <p>База знаний по микроконтроллерам</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Уроки по программированию Arduino, Raspberry Pi и других плат. Примеры кода, проекты и подробные объяснения.</p>
+                            <ul class="card-list">
+                                <li>Arduino программирование</li>
+                                <li>Raspberry Pi проекты</li>
+                                <li>Примеры кода с объяснениями</li>
+                                <li>Библиотеки и фреймворки</li>
+                                <li>Отладка и оптимизация</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn nav-link" data-page="programming">Начать обучение</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-amber">
+                                <i class="fas fa-video"></i>
+                            </div>
+                            <div>
+                                <h3>Видео-уроки</h3>
+                                <p>Подробные видеоинструкции</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Видеоуроки по сборке и программированию роботов. От простых моделей до сложных проектов с компьютерным зрением.</p>
+                            <ul class="card-list">
+                                <li>Пошаговые видеоинструкции</li>
+                                <li>Обзоры компонентов</li>
+                                <li>Решение проблем</li>
+                                <li>Интервью с экспертами</li>
+                                <li>Обзоры новых технологий</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn nav-link" data-page="videos">Смотреть уроки</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <h2>Визуализатор сборки робота</h2>
+                    <p>Загрузите JSON-команды для сборки робота и посмотрите интерактивную визуализацию процесса</p>
+                </div>
+
+                <div class="visualization-container">
+                    <div class="visualization-controls">
+                        <h3>JSON-команды для сборки</h3>
+                        <div class="code-container">
+                            <div class="json-editor" id="jsonEditor">{
+  <span class="key">"robotName"</span>: <span class="string">"ExplorerBot"</span>,
+  <span class="key">"steps"</span>: [
+    {
+      <span class="key">"step"</span>: <span class="number">1</span>,
+      <span class="key">"action"</span>: <span class="string">"Присоединить левое колесо"</span>,
+      <span class="key">"part"</span>: <span class="string">"wheel_left"</span>,
+      <span class="key">"position"</span>: <span class="string">"left_front"</span>
+    },
+    {
+      <span class="key">"step"</span>: <span class="number">2</span>,
+      <span class="key">"action"</span>: <span class="string">"Присоединить правое колесо"</span>,
+      <span class="key">"part"</span>: <span class="string">"wheel_right"</span>,
+      <span class="key">"position"</span>: <span class="string">"right_front"</span>
+    },
+    {
+      <span class="key">"step"</span>: <span class="number">3</span>,
+      <span class="key">"action"</span>: <span class="string">"Установить датчик расстояния"</span>,
+      <span class="key">"part"</span>: <span class="string">"distance_sensor"</span>,
+      <span class="key">"position"</span>: <span class="string">"front_center"</span>
+    },
+    {
+      <span class="key">"step"</span>: <span class="number">4</span>,
+      <span class="key">"action"</span>: <span class="string">"Присоединить манипулятор"</span>,
+      <span class="key">"part"</span>: <span class="string">"manipulator"</span>,
+      <span class="key">"position"</span>: <span class="string">"top"</span>
+    }
+  ],
+  <span class="key">"totalSteps"</span>: <span class="number">4</span>
+}</div>
+                            <button class="copy-code-btn" data-target="jsonEditor">
+                                <i class="far fa-copy"></i> Скопировать
+                            </button>
+                        </div>
+                        <div class="controls-row">
+                            <button class="btn btn-accent" id="visualizeBtn">
+                                <i class="fas fa-play-circle"></i> Визуализировать сборку
+                            </button>
+                            <button class="btn btn-outline" id="resetVisualizationBtn">
+                                <i class="fas fa-redo"></i> Сбросить
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <h3>Визуализация сборки</h3>
+                        <div class="robot-visualization" id="robotVisualization">
+                            <div class="robot-container">
+                                <div class="robot-base" id="robotBase">
+                                    <div class="robot-wheel wheel-left" id="wheelLeft">
+                                        <div class="wheel-inner"></div>
+                                    </div>
+                                    <div class="robot-wheel wheel-right" id="wheelRight">
+                                        <div class="wheel-inner"></div>
+                                    </div>
+                                    <div class="robot-arm" id="robotArm"></div>
+                                    <div class="robot-sensor" id="robotSensor"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="visualization-info">
+                            <div class="step-indicator">
+                                <div class="step-numbers" id="stepNumbers"></div>
+                                <div class="step-controls">
+                                    <button class="btn btn-outline" id="prevStepBtn" disabled>
+                                        <i class="fas fa-chevron-left"></i>
+                                    </button>
+                                    <button class="btn btn-outline" id="nextStepBtn" disabled>
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <h4 id="currentAction">Нажмите "Визуализировать сборку" чтобы начать</h4>
+                            <p id="currentStepText">Текущий шаг: <span id="currentStep">0</span> из <span id="totalSteps">4</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Schemes Page -->
+            <div id="schemesPage" class="page-content hidden">
+                <div class="page-header">
+                    <h2>Схемы сборки роботов</h2>
+                    <p>Пошаговые инструкции по сборке различных моделей роботов. Выберите проект по сложности и начните создавать своего робота уже сегодня.</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-blue">
+                                <i class="fas fa-robot"></i>
+                            </div>
+                            <div>
+                                <h3>Робот-исследователь</h3>
+                                <p>Начальный уровень</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Простой робот для начинающих с датчиками линии и расстояния. Идеален для изучения основ робототехники.</p>
+                            <ul class="card-list">
+                                <li>Сложность: начальная</li>
+                                <li>Время сборки: 2-3 часа</li>
+                                <li>Детали: 35 элементов</li>
+                                <li>Необходимые инструменты: паяльник, отвертки</li>
+                                <li>Рекомендуемый возраст: 12+</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn" onclick="downloadScheme('explorer')">Скачать схему</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-purple">
+                                <i class="fas fa-hand-paper"></i>
+                            </div>
+                            <div>
+                                <h3>Робот-манипулятор</h3>
+                                <p>Средний уровень</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Робот с захватом и 4 степенями свободы. Подходит для изучения сервоприводов и кинематики.</p>
+                            <ul class="card-list">
+                                <li>Сложность: средняя</li>
+                                <li>Время сборки: 4-6 часов</li>
+                                <li>Детали: 72 элемента</li>
+                                <li>Необходимые инструменты: 3D-принтер, паяльник</li>
+                                <li>Рекомендуемый возраст: 14+</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn" onclick="downloadScheme('manipulator')">Скачать схему</a>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-amber">
+                                <i class="fas fa-walking"></i>
+                            </div>
+                            <div>
+                                <h3>Шагающий робот</h3>
+                                <p>Продвинутый уровень</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Шестиногий робот, способный передвигаться по сложному рельефу. Продвинутый проект для опытных инженеров.</p>
+                            <ul class="card-list">
+                                <li>Сложность: высокая</li>
+                                <li>Время сборки: 8-12 часов</li>
+                                <li>Детали: 120 элементов</li>
+                                <li>Необходимые инструменты: 3D-принтер, станок ЧПУ</li>
+                                <li>Рекомендуемый возраст: 16+</li>
+                            </ul>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn" onclick="downloadScheme('walker')">Скачать схему</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <h2>Другие схемы сборки</h2>
+                    <p>Популярные проекты для самостоятельной сборки</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-emerald">
+                                <i class="fas fa-road"></i>
+                            </div>
+                            <div>
+                                <h3>Робот-следопыт</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Следует за линией на поверхности. Идеален для соревнований и изучения работы датчиков.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-outline">Подробнее</a>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-blue">
+                                <i class="fas fa-ban"></i>
+                            </div>
+                            <div>
+                                <h3>Робот-избегатель</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Объезжает препятствия с помощью ультразвуковых датчиков. Отличный проект для изучения алгоритмов навигации.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-outline">Подробнее</a>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-purple">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <div>
+                                <h3>Робот-балансир</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Двухколесный робот, сохраняющий баланс как Segway. Продвинутый проект с гироскопами и акселерометрами.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn btn-outline">Подробнее</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Programming Page -->
+            <div id="programmingPage" class="page-content hidden">
+                <div class="page-header">
+                    <h2>Программирование микроконтроллеров</h2>
+                    <p>База знаний по программированию Arduino, Raspberry Pi и других плат. Изучите основы и перейдите к сложным проектам.</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-purple">
+                                <i class="fab fa-raspberry-pi"></i>
+                            </div>
+                            <div>
+                                <h3>Raspberry Pi</h3>
+                                <p>Python, C++, GPIO</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Программирование на Python и C++ для Raspberry Pi. Управление GPIO, работа с датчиками и создание IoT-устройств.</p>
+                            <div class="mt-2">
+                                <a href="#" class="btn" onclick="openDoc('raspberry')">Документация</a>
+                                <a href="#" class="btn btn-outline ml-1" onclick="showExamples('raspberry')">Примеры кода</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-blue">
+                                <i class="fas fa-microchip"></i>
+                            </div>
+                            <div>
+                                <h3>Arduino</h3>
+                                <p>C++, библиотеки</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Программирование на C++ для плат Arduino. Работа с аналоговыми и цифровыми входами/выходами, библиотеки и проекты.</p>
+                            <div class="mt-2">
+                                <a href="#" class="btn" onclick="openDoc('arduino')">Справочник</a>
+                                <a href="#" class="btn btn-outline ml-1" onclick="showExamples('arduino')">Проекты</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-amber">
+                                <i class="fas fa-brain"></i>
+                            </div>
+                            <div>
+                                <h3>ESP32/ESP8266</h3>
+                                <p>WiFi, IoT, облако</p>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Программирование WiFi-модулей для IoT проектов. Подключение к облачным сервисам и удаленное управление.</p>
+                            <div class="mt-2">
+                                <a href="#" class="btn" onclick="openDoc('esp32')">Документация</a>
+                                <a href="#" class="btn btn-outline ml-1" onclick="showExamples('esp32')">IoT проекты</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <h2>Пример кода: управление двигателем</h2>
+                    <p>Управление двигателем на Arduino с использованием ШИМ-модуляции</p>
+                </div>
+
+                <div class="code-container">
+                    <div class="json-editor" id="arduinoCode">// Пример кода для управления двигателем на Arduino
+<span class="comment">// Определение пинов для управления двигателем</span>
+<span class="key">const int</span> motorPin1 = <span class="number">9</span>;
+<span class="key">const int</span> motorPin2 = <span class="number">10</span>;
+<span class="key">const int</span> enablePin = <span class="number">11</span>;
+
+<span class="comment">// Функция настройки - выполняется один раз при старте</span>
+<span class="key">void</span> <span class="key">setup</span>() {
+  <span class="comment">// Настраиваем пины как выходы</span>
+  pinMode(motorPin1, OUTPUT);
+  pinMode(motorPin2, OUTPUT);
+  pinMode(enablePin, OUTPUT);
+  
+  <span class="comment">// Инициализируем Serial порт для отладки</span>
+  Serial.begin(<span class="number">9600</span>);
+  Serial.println(<span class="string">"Двигатель готов к работе"</span>);
+}
+
+<span class="comment">// Основной цикл - выполняется постоянно</span>
+<span class="key">void</span> <span class="key">loop</span>() {
+  <span class="comment">// Двигатель вперед со скоростью 200 из 255</span>
+  Serial.println(<span class="string">"Двигатель вперед"</span>);
+  digitalWrite(motorPin1, HIGH);
+  digitalWrite(motorPin2, LOW);
+  analogWrite(enablePin, <span class="number">200</span>);
+  delay(<span class="number">2000</span>);
+  
+  <span class="comment">// Остановка двигателя</span>
+  Serial.println(<span class="string">"Остановка"</span>);
+  digitalWrite(motorPin1, LOW);
+  digitalWrite(motorPin2, LOW);
+  delay(<span class="number">1000</span>);
+  
+  <span class="comment">// Двигатель назад со скоростью 150 из 255</span>
+  Serial.println(<span class="string">"Двигатель назад"</span>);
+  digitalWrite(motorPin1, LOW);
+  digitalWrite(motorPin2, HIGH);
+  analogWrite(enablePin, <span class="number">150</span>);
+  delay(<span class="number">2000</span>);
+  
+  <span class="comment">// Полная остановка</span>
+  Serial.println(<span class="string">"Полная остановка"</span>);
+  digitalWrite(motorPin1, LOW);
+  digitalWrite(motorPin2, LOW);
+  analogWrite(enablePin, <span class="number">0</span>);
+  delay(<span class="number">2000</span>);
+}</div>
+                    <button class="copy-code-btn" data-target="arduinoCode">
+                        <i class="far fa-copy"></i> Скопировать код
+                    </button>
+                </div>
+            </div>
+
+            <!-- Videos Page -->
+            <div id="videosPage" class="page-content hidden">
+                <div class="page-header">
+                    <h2>Видео-уроки по робототехнике</h2>
+                    <p>Подробные видеоинструкции по сборке и программированию роботов. Смотрите, учитесь и создавайте свои проекты.</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="video-card">
+                        <div class="video-thumbnail">
+                            <video class="video-player" controls poster="https://images.unsplash.com/photo-1581094794329-c8112a89af12?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80">
+                                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4" type="video/mp4">
+                                Ваш браузер не поддерживает видео тег.
+                            </video>
+                            <div class="video-play-overlay">
+                                <i class="fas fa-play-circle"></i>
+                            </div>
+                            <div class="video-duration">10:25</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">Сборка робота-исследователя с нуля</div>
+                            <div class="video-meta">
+                                <span><i class="far fa-clock"></i> 10 минут</span>
+                                <span><i class="far fa-eye"></i> 12.5K просмотров</span>
+                                <span><i class="far fa-calendar"></i> 2 дня назад</span>
+                            </div>
+                            <div class="video-description">Полная инструкция по сборке робота с датчиками линии и расстояния. Подробное объяснение каждого шага от распаковки компонентов до первого запуска.</div>
+                            <div class="video-actions">
+                                <button class="btn btn-outline" onclick="playVideo(this)"><i class="fas fa-play"></i> Смотреть</button>
+                                <a href="#" class="btn btn-outline ml-1"><i class="fas fa-download"></i> Материалы</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="video-card">
+                        <div class="video-thumbnail">
+                            <video class="video-player" controls poster="https://images.unsplash.com/photo-1555255707-c07966088b7b?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80">
+                                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4" type="video/mp4">
+                                Ваш браузер не поддерживает видео тег.
+                            </video>
+                            <div class="video-play-overlay">
+                                <i class="fas fa-play-circle"></i>
+                            </div>
+                            <div class="video-duration">15:42</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">Программирование Arduino для начинающих</div>
+                            <div class="video-meta">
+                                <span><i class="far fa-clock"></i> 15 минут</span>
+                                <span><i class="far fa-eye"></i> 18.2K просмотров</span>
+                                <span><i class="far fa-calendar"></i> 1 неделя назад</span>
+                            </div>
+                            <div class="video-description">Основы программирования микроконтроллеров на языке C++. Установка среды разработки, написание первого кода и отладка программ.</div>
+                            <div class="video-actions">
+                                <button class="btn btn-outline" onclick="playVideo(this)"><i class="fas fa-play"></i> Смотреть</button>
+                                <a href="#" class="btn btn-outline ml-1"><i class="fas fa-download"></i> Исходный код</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="video-card">
+                        <div class="video-thumbnail">
+                            <video class="video-player" controls poster="https://images.unsplash.com/photo-1562408590-e32931084e23?ixlib=rb-4.0.3&auto=format&fit=crop&w=800&q=80">
+                                <source src="https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4" type="video/mp4">
+                                Ваш браузер не поддерживает видео тег.
+                            </video>
+                            <div class="video-play-overlay">
+                                <i class="fas fa-play-circle"></i>
+                            </div>
+                            <div class="video-duration">22:15</div>
+                        </div>
+                        <div class="video-info">
+                            <div class="video-title">Создание робота-манипулятора с ИИ</div>
+                            <div class="video-meta">
+                                <span><i class="far fa-clock"></i> 22 минуты</span>
+                                <span><i class="far fa-eye"></i> 8.7K просмотров</span>
+                                <span><i class="far fa-calendar"></i> 3 дня назад</span>
+                            </div>
+                            <div class="video-description">Подробное руководство по созданию робота с захватом и управлением с помощью машинного обучения. От сборки до программирования ИИ.</div>
+                            <div class="video-actions">
+                                <button class="btn btn-outline" onclick="playVideo(this)"><i class="fas fa-play"></i> Смотреть</button>
+                                <a href="#" class="btn btn-outline ml-1"><i class="fas fa-download"></i> Проект</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="page-header">
+                    <h2>Популярные плейлисты</h2>
+                    <p>Подборки уроков по темам</p>
+                </div>
+
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-blue">
+                                <i class="fas fa-list"></i>
+                            </div>
+                            <div>
+                                <h3>Основы робототехники</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>12 видеоуроков для начинающих. От основ электроники до сборки первого робота.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn">Смотреть все</a>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-purple">
+                                <i class="fas fa-list"></i>
+                            </div>
+                            <div>
+                                <h3>Программирование Arduino</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>15 уроков по программированию микроконтроллеров на C++. От основ до продвинутых тем.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn">Смотреть все</a>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon icon-amber">
+                                <i class="fas fa-list"></i>
+                            </div>
+                            <div>
+                                <h3>Продвинутые проекты</h3>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p>Сложные проекты для опытных инженеров: IoT, компьютерное зрение, автономные роботы.</p>
+                        </div>
+                        <div class="card-footer">
+                            <a href="#" class="btn">Смотреть все</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Shop Page -->
+            <div id="shopPage" class="page-content hidden">
+                <div class="page-header">
+                    <h2>Магазин деталей для робототехники</h2>
+                    <p>Компоненты и наборы для сборки роботов. Все товары в наличии с быстрой доставкой по всей России.</p>
+                </div>
+
+                <div class="shop-items" id="shopItems"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <a href="#" class="footer-logo" data-page="home">
+                        <div class="logo-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="logo-text">Bot<span>Build</span></div>
+                    </a>
+                    <p class="footer-about">Платформа для обучения робототехнике. Интерактивные уроки, схемы сборки и компоненты для создания роботов. Обучение для всех возрастов и уровней подготовки.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-youtube"></i></a>
+                        <a href="#"><i class="fab fa-telegram"></i></a>
+                        <a href="#"><i class="fab fa-vk"></i></a>
+                        <a href="#"><i class="fab fa-github"></i></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h3>Быстрые ссылки</h3>
+                    <ul class="footer-links">
+                        <li><a href="#" class="nav-link" data-page="home"><i class="fas fa-chevron-right"></i> Главная</a></li>
+                        <li><a href="#" class="nav-link" data-page="schemes"><i class="fas fa-chevron-right"></i> Схемы сборки</a></li>
+                        <li><a href="#" class="nav-link" data-page="programming"><i class="fas fa-chevron-right"></i> Программирование</a></li>
+                        <li><a href="#" class="nav-link" data-page="videos"><i class="fas fa-chevron-right"></i> Видео-уроки</a></li>
+                        <li><a href="#" class="nav-link" data-page="shop"><i class="fas fa-chevron-right"></i> Магазин деталей</a></li>
+                    </ul>
+                </div>
+                <div class="footer-section">
+                    <h3>Контакты</h3>
+                    <div class="footer-contact">
+                        <div>
+                            <i class="fas fa-envelope"></i>
+                            <span>info@botbuild.com</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-phone"></i>
+                            <span>+7 (999) 123-45-67</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-map-marker-alt"></i>
+                            <span>Москва, ул. Робототехники, 15</span>
+                        </div>
+                        <div>
+                            <i class="fas fa-clock"></i>
+                            <span>Пн-Пт: 9:00-18:00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2023 BotBuild. Все права защищены. Платформа для обучения робототехнике.</p>
+            </div>
+        </div>
+    </footer>
+
+    
+</body>
+</html>
